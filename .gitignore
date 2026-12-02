@@ -1,0 +1,9 @@
+bin/
+models/
+.env
+*.local.yaml
+.DS_Store
+.tools/
+third_party/
+*.log
+__pycache__/

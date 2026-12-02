@@ -1,0 +1,54 @@
+# Example tenant: a fictional dental clinic in Chennai.
+business:
+  id: demo-dental
+  name: Demo Dental Care
+  phone: "+91 44 0000 0000"
+  address: 12 Example Street, T. Nagar, Chennai
+  timezone: Asia/Kolkata
+  slot_step_min: 15
+  hours:
+    mon: [{start: "09:00", end: "13:00"}, {start: "16:00", end: "20:00"}]
+    tue: [{start: "09:00", end: "13:00"}, {start: "16:00", end: "20:00"}]
+    wed: [{start: "09:00", end: "13:00"}, {start: "16:00", end: "20:00"}]
+    thu: [{start: "09:00", end: "13:00"}, {start: "16:00", end: "20:00"}]
+    fri: [{start: "09:00", end: "13:00"}, {start: "16:00", end: "20:00"}]
+    sat: [{start: "09:00", end: "14:00"}]
+  holidays: ["2026-12-25", "2027-01-15"]
+  staff:
+    - {id: dr-priya, name: Dr. Priya, role: Dentist, name_ta: "டாக்டர் பிரியா", aliases: [priya, பிரியா]}
+    - {id: dr-arjun, name: Dr. Arjun, role: Orthodontist, name_ta: "டாக்டர் அர்ஜுன்", aliases: [arjun, அர்ஜுன்]}
+  services:
+    - {id: consult, name: Dental consultation, duration_min: 20, price: "500 rupees",
+       name_ta: "பல் பரிசோதனை", aliases: [consult, checkup, கன்சல்டேஷன், செக்கப், பரிசோதனை, பார்க்க, காட்ட]}
+    - {id: cleaning, name: Teeth cleaning, duration_min: 45, price: "1500 rupees", staff_ids: [dr-priya],
+       name_ta: "பல் சுத்தம்", aliases: [cleaning, clean, க்ளீனிங், கிளீனிங், சுத்தம்]}
+    - {id: braces-review, name: Braces review, duration_min: 30, price: "800 rupees", staff_ids: [dr-arjun],
+       name_ta: "கிளிப் பரிசோதனை", aliases: [braces, brace, பிரேசஸ், கிளிப்]}
+  # DRAFT Tamil FAQ answers (Claude draft; native review required before any demo, D-024 §13.4)
+  faq_ta:
+    address: "நாங்க டி நகர், பன்னிரண்டு எக்ஸாம்பிள் ஸ்ட்ரீட்ல இருக்கோம்."
+    parking: "கிளினிக்குக்கு பின்னாடி இலவசமா வண்டி நிறுத்தலாம்."
+    payment: "பணம், யுபிஐ, கார்டு எல்லாமே வாங்குவோம்."
+    insurance: "இன்ஷூரன்ஸ் நாங்க நேரடியா பண்றதில்ல, ஆனா ரீஇம்பர்ஸ்மென்ட்டுக்கு பில் தருவோம்."
+  faq:
+    parking: Free parking is available behind the clinic.
+    payment: We accept cash, UPI, and all major cards.
+    insurance: We do not process insurance directly; we provide bills for reimbursement.
+
+agent:
+  name: Kavya
+  model: claude-haiku-5-5
+  effort: low
+  emergency_number: "108"
+  transfer_number: ""        # set to enable transfer_to_human
+  greeting:
+    en-IN: "Hello, Demo Dental Care, this is Kavya. Just so you know, I'm an automated assistant and your details are used only for your appointment. How can I help you?"
+    ta-IN: "வணக்கம், டெமோ டென்டல் கேர், நான் காவ்யா பேசுறேன். நான் ஒரு ஆட்டோமேட்டிக் உதவியாளர்; உங்க விவரங்கள உங்க அப்பாயின்ட்மென்ட்டுக்கு மட்டும்தான் பயன்படுத்துவோம். சொல்லுங்க, எப்படி உதவலாம்?"
+    hi-IN: "नमस्ते, Demo Dental Care में कॉल करने के लिए धन्यवाद। मैं क्लिनिक की automated सहायक हूँ; आपकी जानकारी केवल आपके appointment के लिए इस्तेमाल होगी। मैं आपकी क्या मदद कर सकती हूँ?"
+
+speech:
+  provider: none             # sarvam | sherpa (after week-1 bake-off)
+
+server:
+  addr: ":8080"
+  public_host: "your-tunnel.example.com"
