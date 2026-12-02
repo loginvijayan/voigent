@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiGent — Tanglish test recordings</title>
+<style>
+  :root { --bg:#f7f7f5; --fg:#1d1d1b; --muted:#6b6b66; --card:#fff; --line:#e4e4df; --accent:#0f766e; --rec:#b91c1c; }
+  body { margin:0; font:16px/1.5 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:16px; }
+  .prompt { font-size:24px; line-height:1.4; margin:12px 0 16px; }
+  .meta { color:var(--muted); font-size:13px; }
+  button { font:inherit; padding:10px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; margin-right:8px; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.rec { background:var(--rec); border-color:var(--rec); }
+  ol { padding-left:20px; } li.done { color:var(--muted); text-decoration:line-through; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1 style="font-size:20px;margin:0">Tanglish test recordings</h1>
+    <p class="meta">Read each sentence the way you'd naturally say it on the phone. Recordings are saved only on this Mac
+      (models/testaudio/tanglish/) and are used to choose the best offline speech recogniser. Nothing leaves this device.</p>
+  </section>
+  <section>
+    <div class="meta" id="count"></div>
+    <div class="prompt" id="prompt"></div>
+    <button id="rec" class="rec">● Record</button>
+    <button id="stop" class="secondary" disabled>■ Stop &amp; save</button>
+    <button id="skip" class="secondary">Skip</button>
+    <p class="meta" id="status"></p>
+  </section>
+  <section><ol id="list"></ol></section>
+</main>
+<script>
+const PROMPTS = [
+  "எனக்கு நாளைக்கு ஒரு appointment வேணும்",
+  "Tomorrow evening dental checkup பண்ணணும்",
+  "Doctor Priya Friday free-ஆ இருக்காங்களா?",
+  "என் பொண்ணுக்கு teeth cleaning book பண்ணணும்",
+  "Next week Monday morning பத்து மணிக்கு slot இருக்கா?",
+  "என் appointment-ஐ Saturday-க்கு reschedule பண்ணுங்க",
+  "Appointment cancel பண்ணணும்",
+  "Fees எவ்வளவு?",
+  "Clinic timings என்ன?",
+  "UPI payment accept பண்றீங்களா?",
+  "Parking facility இருக்கா?",
+  "ஆமா, book பண்ணிடுங்க",
+  "இல்ல, time change பண்ணணும்",
+  "சாயங்காலம் அஞ்சரை மணிக்கு ok",
+  "Patient name Vijayan",
+  "Braces review-க்கு Doctor Arjun-ஐ பாக்கணும்",
+  "Root canal treatment-க்கு எவ்வளவு ஆகும்?",
+  "எனக்கு பல் வலி ரொம்ப அதிகமா இருக்கு",
+  "No thanks, அவ்வளவுதான்",
+  "எங்க அப்பாவுக்கு chest pain, emergency",
+];
+const $ = id => document.getElementById(id);
+let i = 0, ctx, node, stream, chunks = [], done = new Set();
+const worklet = `class Cap extends AudioWorkletProcessor { process(inputs){ const ch = inputs[0][0]; if (ch) {
+  const o = new Int16Array(ch.length); for (let k=0;k<ch.length;k++){ const s=Math.max(-1,Math.min(1,ch[k])); o[k]=s<0?s*0x8000:s*0x7fff; }
+  this.port.postMessage(o.buffer, [o.buffer]); } return true; } } registerProcessor('cap', Cap);`;
+function render() {
+  $('count').textContent = `Sentence ${i+1} of ${PROMPTS.length}`;
+  $('prompt').textContent = PROMPTS[i] || 'All done — thank you!';
+  $('list').innerHTML = ''; PROMPTS.forEach((p, k) => { const li = document.createElement('li'); li.textContent = p; if (done.has(k)) li.className = 'done'; $('list').appendChild(li); });
+}
+async function rec() {
+  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } });
+  ctx = new AudioContext({ sampleRate: 16000 });
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet], {type:'text/javascript'})));
+  node = new AudioWorkletNode(ctx, 'cap'); ctx.createMediaStreamSource(stream).connect(node);
+  chunks = []; node.port.onmessage = e => chunks.push(new Int16Array(e.data));
+  $('rec').disabled = true; $('stop').disabled = false; $('status').textContent = 'Recording… speak now';
+}
+async function stop() {
+  stream.getTracks().forEach(t => t.stop()); await ctx.close();
+  const n = chunks.reduce((a, c) => a + c.length, 0), all = new Int16Array(n); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
+  const r = await fetch(`/api/record?id=${i}&text=${encodeURIComponent(PROMPTS[i])}`, { method: 'POST', body: all.buffer });
+  $('status').textContent = r.ok ? `Saved (${(n/16000).toFixed(1)} s)` : 'Save failed';
+  done.add(i); i = Math.min(i + 1, PROMPTS.length); $('rec').disabled = i >= PROMPTS.length; $('stop').disabled = true; render();
+}
+$('rec').onclick = () => rec().catch(e => $('status').textContent = 'Microphone error: ' + e.message);
+$('stop').onclick = stop;
+$('skip').onclick = () => { i = Math.min(i + 1, PROMPTS.length); render(); };
+render();
+</script>
+</body>
+</html>
