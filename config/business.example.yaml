@@ -26,10 +26,10 @@ business:
        name_ta: "கிளிப் பரிசோதனை", aliases: [braces, brace, பிரேசஸ், கிளிப்]}
   # DRAFT Tamil FAQ answers (Claude draft; native review required before any demo, D-024 §13.4)
   faq_ta:
-    address: "நாங்க டி நகர், பன்னிரண்டு எக்ஸாம்பிள் ஸ்ட்ரீட்ல இருக்கோம்."
-    parking: "கிளினிக்குக்கு பின்னாடி இலவசமா வண்டி நிறுத்தலாம்."
-    payment: "பணம், யுபிஐ, கார்டு எல்லாமே வாங்குவோம்."
-    insurance: "இன்ஷூரன்ஸ் நாங்க நேரடியா பண்றதில்ல, ஆனா ரீஇம்பர்ஸ்மென்ட்டுக்கு பில் தருவோம்."
+    address: "எங்கள் கிளினிக் டி நகர், பன்னிரண்டு எக்ஸாம்பிள் ஸ்ட்ரீட்டில் இருக்கிறது."
+    parking: "கிளினிக்கின் பின்புறம் இலவச பார்க்கிங் வசதி இருக்கிறது."
+    payment: "பணம், யுபிஐ, கார்டு எல்லாமே ஏற்றுக்கொள்கிறோம்."
+    insurance: "இன்ஷூரன்ஸ் நேரடியாக செய்வதில்லை, ஆனால் ரீஇம்பர்ஸ்மென்ட்டுக்கு பில் தருகிறோம்."
   faq:
     parking: Free parking is available behind the clinic.
     payment: We accept cash, UPI, and all major cards.
@@ -43,7 +43,7 @@ agent:
   transfer_number: ""        # set to enable transfer_to_human
   greeting:
     en-IN: "Hello, Demo Dental Care, this is Kavya. Just so you know, I'm an automated assistant and your details are used only for your appointment. How can I help you?"
-    ta-IN: "வணக்கம், டெமோ டென்டல் கேர், நான் காவ்யா பேசுறேன். நான் ஒரு ஆட்டோமேட்டிக் உதவியாளர்; உங்க விவரங்கள உங்க அப்பாயின்ட்மென்ட்டுக்கு மட்டும்தான் பயன்படுத்துவோம். சொல்லுங்க, எப்படி உதவலாம்?"
+    ta-IN: "வணக்கம், டெமோ டென்டல் கேர். நான் காவ்யா பேசுகிறேன். நான் ஒரு ஆட்டோமேட்டிக் உதவியாளர்; உங்கள் விவரங்கள் உங்கள் அப்பாயின்ட்மென்ட்டுக்கு மட்டுமே பயன்படுத்தப்படும். சொல்லுங்க, நான் எப்படி உதவலாம்?"
     hi-IN: "नमस्ते, Demo Dental Care में कॉल करने के लिए धन्यवाद। मैं क्लिनिक की automated सहायक हूँ; आपकी जानकारी केवल आपके appointment के लिए इस्तेमाल होगी। मैं आपकी क्या मदद कर सकती हूँ?"
 
 speech:

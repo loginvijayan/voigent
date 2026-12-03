@@ -46,7 +46,7 @@ var (
 		{"doctors", []string{"டாக்டர் யாரு", "எந்த டாக்டர்", "டாக்டர்ஸ் யாரு"}},
 		{"services", []string{"என்ன சேவை", "என்ன ட்ரீட்மென்ட்", "என்னென்ன பண்றீங்க"}},
 		{"address", []string{"அட்ரஸ்", "முகவரி", "எங்க இருக்கு", "லொகேஷன்"}},
-		{"hours", []string{"டைமிங்", "திறந்திருக்கு", "எப்போ திறப்பீங்க", "எத்தனை மணிக்கு திறப்பீங்க"}},
+		{"hours", []string{"டைமிங்", "திறந்திருக்கு", "எப்போ திறப்பீங்க", "எத்தனை மணிக்கு திறப்பீங்க", "clinic time", "கிளினிக் டைம்"}},
 		{"fees", []string{"ஃபீஸ்", "கட்டணம்", "எவ்வளவு", "சார்ஜ்"}},
 	}
 )
@@ -136,7 +136,10 @@ faq:
 	return p
 }
 
-// taClock reads a Tamil hour token, with "அரை" (half) or "ே கால்"/"ே முக்கால்" forms.
+// taClock reads a Tamil hour token, with "அரை" (half) or "ே கால்"/"ே முக்கால்"
+// forms. Exact forms first; then, only before "மணி", a half-hour form up to
+// two letters off ("அஞ்சிர" for "அஞ்சரை", founder recording) when exactly one
+// hour is the closest (so "ஆறரை"/"ஏழரை" can't be confused).
 func taClock(tok, next string) (h, m int, ok bool) {
 	if v, ok := taHourForms[tok]; ok {
 		return v, 0, true
@@ -151,6 +154,22 @@ func taClock(tok, next string) (h, m int, ok bool) {
 		case tok == stem+"ே" && next == "முக்கால்":
 			return v, 45, true
 		}
+	}
+	if !strings.HasPrefix(next, "மணி") || len([]rune(tok)) < 4 {
+		return 0, 0, false
+	}
+	best, bestD, tie := 0, 99, false
+	for w, v := range taHourForms {
+		d := editDistanceN([]rune(tok), []rune(strings.TrimSuffix(w, "ு")+"ரை"), 3) // exact distance, not the length shortcut
+		switch {
+		case d < bestD:
+			best, bestD, tie = v, d, false
+		case d == bestD && v != best:
+			tie = true
+		}
+	}
+	if bestD <= 2 && !tie {
+		return best, 30, true
 	}
 	return 0, 0, false
 }

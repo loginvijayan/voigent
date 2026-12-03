@@ -7,6 +7,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/binary"
@@ -53,6 +54,7 @@ type speechEngines struct {
 	clipsTA  *clips.Cache
 	acksTA   []string
 	taTTS    string // sidecar URL; empty = Tamil voice unavailable
+	taSTT    string // kili sidecar URL (Tanglish STT); empty = use IndicConformer
 }
 
 // lang-specific accessors
@@ -68,9 +70,32 @@ func (e *speechEngines) ackList(lang string) []string {
 	}
 	return e.acks
 }
+
+// kili sends audio to the parakeet-tamil-kili sidecar (Tanglish output).
+func (e *speechEngines) kili(samples []float32) (string, bool) {
+	if e.taSTT == "" {
+		return "", false
+	}
+	buf := make([]byte, len(samples)*2)
+	for i, f := range samples {
+		v := int16(math.Max(-1, math.Min(1, float64(f))) * 32767)
+		buf[2*i], buf[2*i+1] = byte(v), byte(uint16(v)>>8)
+	}
+	resp, err := http.Post(e.taSTT+"/stt", "application/octet-stream", bytes.NewReader(buf))
+	if err != nil {
+		return "", false
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	return strings.TrimSpace(string(b)), resp.StatusCode == http.StatusOK
+}
+
 func (e *speechEngines) transcribeLang(lang string, samples []float32) string {
 	if lang != "ta-IN" {
 		return e.transcribe(samples)
+	}
+	if t, ok := e.kili(samples); ok {
+		return t
 	}
 	e.sttTAMu.Lock()
 	defer e.sttTAMu.Unlock()
@@ -83,6 +108,9 @@ func (e *speechEngines) transcribeLang(lang string, samples []float32) string {
 
 // partialTA decodes the growing buffer for pseudo-streaming partials.
 func (e *speechEngines) partialTA(samples []float32) string {
+	if t, ok := e.kili(samples); ok { // kili is fast enough for partials too
+		return t
+	}
 	e.sttTAPMu.Lock()
 	defer e.sttTAPMu.Unlock()
 	s := sherpa.NewOfflineStream(e.sttTAP)
@@ -176,6 +204,13 @@ func loadSpeech(models string) (*speechEngines, error) {
 	e.transcribeLang("ta-IN", silence)
 	e.partialTA(silence)
 	e.taTTS = "http://127.0.0.1:8092"
+	if resp, err := http.Get("http://127.0.0.1:8093/health"); err == nil {
+		resp.Body.Close()
+		e.taSTT = "http://127.0.0.1:8093"
+		fmt.Println("Tamil listener: parakeet-tamil-kili (Tanglish)")
+	} else {
+		fmt.Println("Tamil listener: IndicConformer (start `make stt-ta` for kili)")
+	}
 	e.clipsTA = &clips.Cache{Dir: models + "/clips/ta-mms-tam-seed0", Voice: "facebook/mms-tts-tam/seed0", Rate: 24000, Synth: e.synthTA}
 	e.acksTA = []string{"ஒரு நிமிஷம்.", "பாக்குறேன்."}
 	return e, nil
@@ -212,7 +247,11 @@ func runLocalVoice(ctx context.Context, args []string) error {
 	addr := fset.String("addr", "127.0.0.1:8090", "listen address (localhost only)")
 	models := fset.String("models", "models", "models directory")
 	phone := fset.String("caller", "+919800000001", "simulated caller number")
+	tplTA := fset.String("templates-ta", "config/templates/ta.yaml", "editable Tamil wording (D-030)")
 	_ = fset.Parse(args)
+	if err := nlg.LoadTATemplatesFile(*tplTA); err != nil {
+		return err
+	}
 
 	a, err := newLocalApp(ctx, *path, *llm, "voigent-local.log")
 	if err != nil {
@@ -238,6 +277,24 @@ func runLocalVoice(ctx context.Context, args []string) error {
 	mux.Handle("GET /", http.FileServerFS(sub))
 	mux.HandleFunc("GET /api/clinic", a.clinicAPI)
 	mux.HandleFunc("POST /api/record", recordHandler(*models+"/testaudio/tanglish"))
+	te := &templateEditor{path: *tplTA, rewarm: func() { warmClips(a, sp, "ta-IN") }}
+	mux.HandleFunc("GET /api/templates/ta", te.get)
+	mux.HandleFunc("POST /api/templates/ta/check", te.check)
+	mux.HandleFunc("PUT /api/templates/ta", te.save)
+	mux.HandleFunc("POST /api/say/ta", func(w http.ResponseWriter, r *http.Request) {
+		text, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
+		pcm := sp.synthTA(string(text))
+		if len(pcm) == 0 {
+			http.Error(w, "Tamil voice not running (make tts-ta)", http.StatusServiceUnavailable)
+			return
+		}
+		b := make([]byte, 2*len(pcm))
+		for i, v := range pcm {
+			binary.LittleEndian.PutUint16(b[2*i:], uint16(v))
+		}
+		w.Header().Set("Content-Type", "audio/wav")
+		_, _ = w.Write(wavBytes(b, 24000))
+	})
 	mux.HandleFunc("GET /ws", func(w http.ResponseWriter, r *http.Request) {
 		conn, err := websocket.Accept(w, r, nil) // same-origin only by default
 		if err != nil {
@@ -291,6 +348,11 @@ func recordHandler(dir string) http.HandlerFunc {
 }
 
 func writeWav(path string, pcm []byte, rate int) error {
+	return os.WriteFile(path, wavBytes(pcm, rate), 0o644)
+}
+
+// wavBytes wraps 16-bit mono PCM in a WAV header.
+func wavBytes(pcm []byte, rate int) []byte {
 	h := make([]byte, 44)
 	copy(h[0:], "RIFF")
 	binary.LittleEndian.PutUint32(h[4:], uint32(36+len(pcm)))
@@ -304,7 +366,7 @@ func writeWav(path string, pcm []byte, rate int) error {
 	binary.LittleEndian.PutUint16(h[34:], 16)
 	copy(h[36:], "data")
 	binary.LittleEndian.PutUint32(h[40:], uint32(len(pcm)))
-	return os.WriteFile(path, append(h, pcm...), 0o644)
+	return append(h, pcm...)
 }
 
 // warmClips pre-renders the closed set of reply pieces (D-025): acknowledgements,
@@ -376,7 +438,8 @@ func templatePieces() []string {
 			e.WhichAppointment(xs), e.ConfirmCancel(x), e.Cancelled(), e.ConfirmReschedule(x, x, x, x, x),
 			e.Rescheduled(x, x), e.RescheduleWhen(), e.AskMessage(), e.MessageTaken(), e.Emergency(x),
 			e.NotUnderstood(), e.Technical(), e.Goodbye(), e.DoingNow(), e.NotDoneYet(), e.AskYesNo(),
-			e.NotDoneYet()+" "+e.WhatToChange(), e.OfferCallback(), e.AnythingElse())
+			e.NotDoneYet()+" "+e.WhatToChange(), e.OfferCallback(), e.AnythingElse(),
+			e.SlotFree(x, x, x)+" "+e.AskPatient(), e.AskPick(xs))
 	}
 	return out
 }
@@ -394,7 +457,8 @@ func templatePiecesTA() []string {
 			e.WhichAppointment(xs), e.ConfirmCancel(x), e.Cancelled(), e.ConfirmReschedule(x, x, x, x, x),
 			e.Rescheduled(x, x), e.RescheduleWhen(), e.AskMessage(), e.MessageTaken(), e.Emergency("108"),
 			e.NotUnderstood(), e.Technical(), e.Goodbye(), e.DoingNow(), e.NotDoneYet(), e.AskYesNo(),
-			e.NotDoneYet()+" "+e.WhatToChange(), e.OfferCallback(), e.AnythingElse())
+			e.NotDoneYet()+" "+e.WhatToChange(), e.OfferCallback(), e.AnythingElse(),
+			e.SlotFree(x, x, x)+" "+e.AskPatient(), e.AskPick(xs))
 	}
 	return out
 }

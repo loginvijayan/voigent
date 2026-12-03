@@ -23,6 +23,7 @@ func main() {
 	model := flag.String("model", "models/stt/indicconformer/indicconformer-ta.int8.onnx", "NeMo CTC model")
 	tokens := flag.String("tokens", "models/stt/indicconformer/indicconformer-tokens.txt", "tokens file")
 	threads := flag.Int("threads", 4, "threads")
+	out := flag.String("out", "", "write hypotheses as file<TAB>text to this path")
 	flag.Parse()
 
 	t0 := time.Now()
@@ -47,6 +48,7 @@ func main() {
 		panic(err)
 	}
 	defer f.Close()
+	var hyps []string
 	var totErr, totLen int
 	var totAudio, totDec float64
 	sc := bufio.NewScanner(f)
@@ -69,6 +71,7 @@ func main() {
 		dec := time.Since(t).Seconds()
 		hyp := s.GetResult().Text
 		sherpa.DeleteOfflineStream(s)
+		hyps = append(hyps, parts[0]+"\t"+strings.TrimSpace(hyp))
 
 		ref, h := norm(parts[1]), norm(hyp)
 		e := lev([]rune(ref), []rune(h))
@@ -78,6 +81,9 @@ func main() {
 		totAudio += dur
 		totDec += dec
 		fmt.Printf("\n%s  %.1fs audio, decode %.2fs, CER %.1f%%\n REF: %s\n HYP: %s\n", parts[0], dur, dec, 100*float64(e)/float64(len([]rune(ref))), ref, h)
+	}
+	if *out != "" {
+		_ = os.WriteFile(*out, []byte(strings.Join(hyps, "\n")+"\n"), 0o644)
 	}
 	fmt.Printf("\nOVERALL CER %.1f%% over %d chars | RTF %.2f\n", 100*float64(totErr)/float64(totLen), totLen, totDec/totAudio)
 }

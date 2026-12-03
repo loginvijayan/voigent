@@ -38,7 +38,7 @@ var (
 		{"doctors", []string{"which doctor", "which doctors", "who are the doctors", "who is the doctor", "what doctors", "doctors do you have"}},
 		{"services", []string{"what services", "which services", "services do you", "what treatments", "what do you offer"}},
 		{"address", []string{"address", "where are you", "location", "located", "directions"}},
-		{"hours", []string{"timings", "timing", "open", "close", "closing", "hours", "what time do you"}},
+		{"hours", []string{"timings", "timing", "open", "close", "closing", "hours", "what time do you", "clinic time", "clinic hours", "working hours"}},
 		{"fees", []string{"fee", "fees", "cost", "price", "charge", "how much"}},
 	}
 )

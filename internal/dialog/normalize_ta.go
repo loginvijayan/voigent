@@ -34,6 +34,10 @@ var taLoan = map[string]string{
 	// money / info
 	"ஃபீஸ்": "fees", "ஃபீ": "fee", "சார்ஜ்": "charge", "பேமென்ட்": "payment", "யுபிஐ": "upi", "கார்டு": "card",
 	"கேஷ்": "cash", "இன்ஷூரன்ஸ்": "insurance", "பார்க்கிங்": "parking", "அட்ரஸ்": "address", "லொகேஷன்": "location",
+	// call-centre words seen in Sarvam's Tamil benchmark
+	"ஆல்ரெடி": "already", "பேமண்ட்": "payment", "கிளியர்": "clear", "க்ளியர்": "clear", "கம்ப்ளீட்டா": "completely",
+	"கம்ப்ளீட்": "complete", "ஹலோ": "hello", "சார்": "sir", "மேடம்": "madam", "மேம்": "ma'am", "ஓகேங்க": "okay",
+	"லோன்": "loan", "இஎம்ஐ": "emi", "அக்கவுண்ட்": "account", "பேங்க்": "bank", "டேட்": "date",
 	// courtesy and safety
 	"ப்ளீஸ்": "please", "பிளீஸ்": "please", "தேங்க்ஸ்": "thanks", "தேங்க்யூ": "thank you", "சாரி": "sorry",
 	"எமர்ஜென்சி": "emergency", "ஆக்சிடென்ட்": "accident", "பிளீடிங்": "bleeding", "பெயின்": "pain",

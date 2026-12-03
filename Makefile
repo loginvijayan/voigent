@@ -1,4 +1,4 @@
-.PHONY: build test vet chat serve tidy llm local-chat local-voice models tts-ta
+.PHONY: build test vet chat serve tidy llm local-chat local-voice models tts-ta stt-ta
 
 CONFIG ?= config/business.example.yaml
 
@@ -41,3 +41,7 @@ local-voice:
 # Tamil voice sidecar: MMS-TTS Tamil (CC-BY-NC, INTERNAL TESTING ONLY), localhost.
 tts-ta:
 	.tools/tts-venv/bin/python scripts/tts_server.py --port 8092
+
+# Tamil/Tanglish STT sidecar: parakeet-tamil-kili ONNX (weights CC BY-SA 4.0), localhost.
+stt-ta:
+	.tools/kili-venv/bin/python scripts/kili_server.py --port 8093

@@ -107,6 +107,21 @@ func (e *EN) Offer(day string, times []string, doctor string) string {
 		fmt.Sprintf("%s%s, I have %s. Which time suits you?", capFirst(day), who, List(times, "or")),
 		fmt.Sprintf("%s%s is free at %s. Which would you like?", capFirst(day), who, List(times, "or")))
 }
+
+// SlotFree answers "is 9 free?" before moving on.
+func (e *EN) SlotFree(day, t, doctor string) string {
+	who := ""
+	if doctor != "" {
+		who = " with " + doctor
+	}
+	return fmt.Sprintf("Yes, %s at %s%s is free.", day, t, who)
+}
+
+// AskPick re-asks briefly instead of repeating the whole offer.
+func (e *EN) AskPick(times []string) string {
+	return e.pick("Sure. Which of those works for you: "+List(times, "or")+"?", "No problem. Would "+List(times, "or")+" suit you?")
+}
+
 func (e *EN) NoneThatDay(day, next string, times []string) string {
 	return fmt.Sprintf("Sorry, there's nothing free %s. The next available day is %s, at %s. Would one of those work?", day, next, List(times, "or"))
 }

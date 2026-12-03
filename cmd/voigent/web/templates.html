@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiGent — Tamil wording</title>
+<style>
+  :root { --bg:#f7f7f5; --fg:#1d1d1b; --muted:#6b6b66; --card:#fff; --line:#e4e4df; --accent:#0f766e; --bad:#b91c1c; --warn:#fdf6e3; }
+  body { margin:0; font:16px/1.5 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  #status { color:var(--muted); font-size:14px; }
+  main { max-width:900px; margin:0 auto; padding:20px 24px 80px; }
+  .intro { color:var(--muted); font-size:14px; margin-bottom:20px; }
+  .intro code { background:#ecece7; padding:1px 5px; border-radius:4px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:12px; }
+  section.dirty { border-color:var(--accent); }
+  h2 { font-size:15px; margin:0 0 2px; }
+  .when { color:var(--muted); font-size:13px; margin-bottom:10px; }
+  .ph { font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .ph span { font-family:ui-monospace, Menlo, monospace; background:#ecece7; padding:1px 5px; border-radius:4px; margin-right:4px; }
+  .line { display:flex; gap:8px; align-items:flex-start; margin-bottom:6px; }
+  textarea { flex:1; font:17px/1.5 "Noto Sans Tamil", "Tamil MN", -apple-system, sans-serif; padding:8px 10px; border:1px solid var(--line); border-radius:8px; resize:vertical; min-height:2.4em; }
+  textarea.bad { border-color:var(--bad); background:#fff5f5; }
+  .problem { color:var(--bad); font-size:13px; margin:-2px 0 8px; }
+  .example { font-size:14px; color:var(--muted); margin:-2px 0 8px; }
+  button { font:inherit; font-size:14px; padding:7px 14px; border-radius:8px; border:1px solid var(--accent); background:#fff; color:var(--accent); cursor:pointer; white-space:nowrap; }
+  button.primary { background:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.x { border-color:var(--line); color:var(--muted); padding:7px 10px; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  nav button { font-size:13px; padding:5px 10px; }
+  nav button.on { background:var(--accent); color:#fff; }
+  .words { display:grid; grid-template-columns:160px 1fr; gap:6px 12px; align-items:center; }
+  .words input { font:16px "Noto Sans Tamil", "Tamil MN", sans-serif; padding:6px 8px; border:1px solid var(--line); border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tamil wording: what the receptionist says</h1>
+  <span id="status">Loading…</span>
+  <button class="primary" id="save" disabled>Save and use now</button>
+</header>
+<main>
+  <p class="intro">
+    Rewrite any line the way a good clinic receptionist would say it on the phone: neutral, polite, spoken Tamil.
+    Write English words in Tamil script (<code>அப்பாயின்ட்மென்ட்</code>, not <code>appointment</code>): the voice can't read Latin letters.
+    Keep the <code>{placeholders}</code>; the agent fills them in. Add a second line to give the agent a variant to rotate.
+    <b>Hear</b> plays the line with example values. <b>Save</b> switches live calls to your wording straight away.
+  </p>
+  <nav id="filters"></nav>
+  <div id="list"></div>
+</main>
+<script>
+// What each reply is for, in plain words, and the group it belongs to.
+const INFO = {
+  ask_how_help:["Asking how to help","Start"], ask_service:["Asking which treatment","Booking"], ask_day:["Asking which day","Booking"],
+  offer:["Offering free times (several doctors)","Booking"], offer_doctor:["Offering free times with one doctor","Booking"],
+  none_that_day:["That day is full, offering the next day","Booking"], none_soon:["Nothing free for two weeks","Booking"],
+  time_taken:["The asked time is taken, offering nearby times","Booking"], slot_free:["Caller asked 'is 9 free?' and it is","Booking"],
+  ask_pick:["Caller said 'okay' without choosing a time","Booking"], ask_patient:["Asking the patient's name","Booking"],
+  read_back:["Reading the booking back before booking","Booking"], booked:["Booking done","Booking"],
+  what_to_change:["Caller said 'no' at the read-back","Booking"], doing_now:["Caller said yes; doing it","Booking"],
+  not_done_yet:["Caller stopped it before it was done","Booking"], ask_yes_no:["Unclear answer at a yes/no question","Booking"],
+  no_appointments:["Caller has no bookings","Change or cancel"], your_appointments:["Listing the caller's bookings","Change or cancel"],
+  which_appointment:["Asking which booking","Change or cancel"], confirm_cancel:["Confirming a cancellation","Change or cancel"],
+  cancelled:["Cancellation done","Change or cancel"], confirm_reschedule:["Confirming a move","Change or cancel"],
+  rescheduled:["Move done","Change or cancel"], reschedule_when:["Asking which day to move to","Change or cancel"],
+  anonymous:["Caller's number is hidden","Change or cancel"],
+  faq:["After answering a clinic question","Other"], ask_message:["Taking a message for the doctor","Other"],
+  message_taken:["Message noted","Other"], offer_callback:["Agent can't help; offering a call back","Other"],
+  anything_else:["Anything else?","Other"], emergency:["Emergency","Other"], not_understood:["Didn't catch that","Other"],
+  technical:["Technical problem","Other"], goodbye:["Goodbye","Other"],
+};
+const ORDER = Object.keys(INFO);
+// Example values used for "Hear" and the preview under each line.
+const SAMPLE = {
+  services:"பல் பரிசோதனை, பல் சுத்தம் அல்லது பிரேசஸ்", day:"நாளை", next:"வெள்ளிக்கிழமை",
+  times:"காலை ஒன்பது மணிக்கு, மாலை நான்கு மணிக்கு அல்லது இரவு ஏழரை மணிக்கு", time:"காலை ஒன்பது மணிக்கு",
+  doctor:"டாக்டர் பிரியா", patient:"விஜயன்", service:"பல் சுத்தம்", items:"நாளை காலை ஒன்பது மணிக்கு பல் சுத்தம்",
+  desc:"நாளை காலை ஒன்பது மணிக்கு பல் சுத்தம்", from:"நாளை காலை ஒன்பது மணிக்கு பல் சுத்தம்",
+  answer:"கிளினிக் காலை ஒன்பது மணி முதல் இரவு எட்டு மணி வரை திறந்திருக்கும்.", number:"நூற்றியெட்டு",
+};
+const WORDS = [["Morning","morning (before 12)"],["Afternoon","afternoon (12–4)"],["Evening","evening (4–7)"],["Night","night (after 7)"],
+  ["At","after the hour (மணிக்கு)"],["Half","half past, joins the hour"],["QuarterPast","quarter past"],["QuarterTo","quarter to"],
+  ["Today","today"],["Tomorrow","tomorrow"],["DayAfter","day after tomorrow"],["Or","'or' in lists"]];
+
+let doc, group = "All", dirty = false;
+const $ = s => document.querySelector(s);
+const fill = l => l.replace(/\{([a-z_]+)\}/g, (_, k) => SAMPLE[k] ?? "").replace(/\s+/g, " ").replace(/ ([,.?])/g, "$1").trim();
+const setStatus = t => $("#status").textContent = t;
+function markDirty(sec) { dirty = true; sec?.classList.add("dirty"); $("#save").disabled = false; setStatus("Unsaved changes"); }
+
+async function load() {
+  doc = await (await fetch("/api/templates/ta")).json();
+  doc.keys.sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
+  renderNav(); render(); setStatus("Saved wording loaded");
+}
+function renderNav() {
+  const groups = ["All", ...new Set(ORDER.map(k => INFO[k][1])), "Times and days"];
+  $("#filters").innerHTML = "";
+  for (const g of groups) {
+    const b = document.createElement("button");
+    b.textContent = g; b.className = g === group ? "on" : "";
+    b.onclick = () => { group = g; renderNav(); render(); };
+    $("#filters").append(b);
+  }
+}
+function render() {
+  const list = $("#list"); list.innerHTML = "";
+  if (group === "Times and days") return renderWords(list);
+  for (const k of doc.keys) {
+    const [when, g] = INFO[k.key] || [k.key, "Other"];
+    if (group !== "All" && g !== group) continue;
+    const sec = document.createElement("section");
+    sec.innerHTML = `<h2>${when}</h2><div class="when">${k.key}</div>` +
+      (k.placeholders?.length ? `<div class="ph">Must keep: ${k.placeholders.map(p => `<span>{${p}}</span>`).join("")}</div>` : "");
+    const lines = document.createElement("div"); sec.append(lines);
+    const draw = () => {
+      lines.innerHTML = "";
+      k.lines.forEach((l, i) => {
+        const row = document.createElement("div"); row.className = "line";
+        const ta = document.createElement("textarea"); ta.value = l; ta.rows = Math.max(1, Math.ceil(l.length / 60));
+        const hear = document.createElement("button"); hear.textContent = "Hear";
+        const del = document.createElement("button"); del.textContent = "✕"; del.className = "x"; del.title = "Remove this variant";
+        del.disabled = k.lines.length === 1;
+        const prob = document.createElement("div"); prob.className = "problem";
+        const ex = document.createElement("div"); ex.className = "example";
+        const showEx = () => ex.textContent = /\{/.test(ta.value) ? "Example: " + fill(ta.value) : "";
+        let t;
+        ta.oninput = () => {
+          k.lines[i] = ta.value; markDirty(sec); showEx();
+          clearTimeout(t); t = setTimeout(() => check(k.key, ta, prob), 300);
+        };
+        hear.onclick = () => say(fill(ta.value), hear);
+        del.onclick = () => { k.lines.splice(i, 1); markDirty(sec); draw(); };
+        row.append(ta, hear, del); lines.append(row, prob, ex); showEx();
+      });
+    };
+    draw();
+    const add = document.createElement("button"); add.textContent = "+ Add a variant";
+    add.onclick = () => { k.lines.push(k.lines[k.lines.length - 1]); markDirty(sec); draw(); };
+    sec.append(add); list.append(sec);
+  }
+}
+function renderWords(list) {
+  const sec = document.createElement("section");
+  sec.innerHTML = `<h2>Words for times and days</h2><div class="when">Used to build "நாளை மாலை ஐந்தரை மணிக்கு".</div>`;
+  const grid = document.createElement("div"); grid.className = "words";
+  const add = (label, get, set) => {
+    const l = document.createElement("label"); l.textContent = label;
+    const inp = document.createElement("input"); inp.value = get();
+    inp.oninput = () => { set(inp.value); markDirty(sec); };
+    grid.append(l, inp);
+  };
+  for (const [f, label] of WORDS) add(label, () => doc.words[f], v => doc.words[f] = v);
+  add("hours 1–12 (comma separated)", () => doc.words.Hours.join(", "), v => doc.words.Hours = v.split(",").map(s => s.trim()));
+  add("days, Sunday first", () => doc.words.Weekdays.join(", "), v => doc.words.Weekdays = v.split(",").map(s => s.trim()));
+  sec.append(grid); list.append(sec);
+}
+async function check(key, ta, prob) {
+  const r = await (await fetch("/api/templates/ta/check", { method:"POST", body: JSON.stringify({ Key:key, Line:ta.value }) })).json();
+  prob.textContent = r.problem; ta.classList.toggle("bad", !!r.problem);
+}
+let audio;
+async function say(text, btn) {
+  btn.disabled = true; btn.textContent = "…";
+  try {
+    const r = await fetch("/api/say/ta", { method:"POST", body:text });
+    if (!r.ok) { setStatus(await r.text()); return; }
+    audio?.pause(); audio = new Audio(URL.createObjectURL(await r.blob())); await audio.play();
+  } finally { btn.disabled = false; btn.textContent = "Hear"; }
+}
+$("#save").onclick = async () => {
+  $("#save").disabled = true; setStatus("Saving…");
+  const r = await fetch("/api/templates/ta", { method:"PUT", body: JSON.stringify(doc) });
+  if (!r.ok) { setStatus("Not saved: " + await r.text()); $("#save").disabled = false; return; }
+  dirty = false; document.querySelectorAll("section.dirty").forEach(s => s.classList.remove("dirty"));
+  setStatus("Saved. Live calls use it now; the voice pieces re-render in the background.");
+};
+window.onbeforeunload = e => { if (dirty) { e.preventDefault(); return ""; } };
+load();
+</script>
+</body>
+</html>
