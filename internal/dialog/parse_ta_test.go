@@ -17,6 +17,15 @@ func TestParseTA(t *testing.T) {
 		{"என் அப்பாயின்ட்மென்ட் கேன்சல் பண்ணுங்க", Parsed{Intent: "cancel"}},
 		{"அப்பாயின்ட்மென்ட் வெள்ளிக்கு மாத்தணும்", Parsed{Day: "friday", Intent: "reschedule"}},
 		{"பார்க்கிங் இருக்கா?", Parsed{FAQ: "parking"}},
+		// founder's recordings via kili (2026-12-03)
+		{"எங்காலம் அஞ்சிர மணிக்கு ok-தான்.", Parsed{Time: "17:30"}},
+		{"clinic time என்னன்னு சொல்றீங்களே, கொஞ்சம்?", Parsed{FAQ: "hours"}},
+		{"ஆறரை மணிக்கு", Parsed{Time: "18:30"}}, // exact forms still exact
+		// callers echo the agent's polite wording (D-030)
+		{"நாளை மாலை ஐந்தரை மணிக்கு", Parsed{Day: "tomorrow", Time: "17:30"}},
+		{"இன்று இரவு", Parsed{Day: "today", Time: "evening"}},
+		{"நாளை மறுநாள் காலை", Parsed{Day: "day_after_tomorrow", Time: "morning"}},
+		{"ஏழரை மணிக்கு", Parsed{Time: "19:30"}},
 		{"நாளைக்குச் சாயந்தாளம் பல் சுத்தம் பண்ணணும்", Parsed{Day: "tomorrow", Time: "evening"}}, // STT output, live run
 	}
 	for _, c := range cases {

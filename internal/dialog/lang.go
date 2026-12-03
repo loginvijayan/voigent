@@ -17,6 +17,8 @@ type Phrases interface {
 	NoneSoon() string
 	TimeTaken(t string, times []string) string
 	AskPatient() string
+	SlotFree(day, t, doctor string) string // "Yes, 9 tomorrow with Dr. Priya is free."
+	AskPick(times []string) string         // short re-ask of offered times
 	ReadBack(service, doctor, day, t, patient string) string
 	Booked(day, t string) string
 	WhatToChange() string

@@ -156,3 +156,25 @@ Non-blocking items are recorded in `LOCAL_FIRST.md` §14.7.
 |---|---|---|
 | 1 | CHANGES REQUESTED: B13 (short end of turn could commit on "yes… but"), B14 (speculation must be cancellable and keyed to dialogue state) | CHANGES REQUESTED: B1 (early answers while the agent speaks), B2 (0.35 s cuts off names and hesitations) |
 | 2 (§15.1) | **APPROVED** | **APPROVED** |
+
+## D-030 — Tamil tone and wording ownership (2026-12-03)
+**Reviewer:** Chief Product Owner (persona, `docs/review/personas.md`). **Verdict: APPROVED with conditions.**
+
+- **Customer fit (criteria 1, 3):** neutral, polite spoken Tamil suits the ICP's mixed callers (elderly patients,
+  parents booking for children, working adults), and it is the register they already hear from hospitals and banks.
+  Made-up slang risks sounding mocking, which is worse than slightly formal. Keeping English loanwords
+  (அப்பாயின்ட்மென்ட், டாக்டர்) matches how callers actually speak (founder recordings, D-029). Correct choice.
+- **Acquisition (criterion 7):** clinic owners judge the demo on how the receptionist *sounds*. Letting the founder
+  or the clinic edit wording without a developer directly serves the demo and onboarding (journey 4: clinic setup).
+- **Behaviour changes:** the short re-ask, "yes, 9 is free", naming the doctor and treating a time question as
+  availability all fix real failures from the founder's test. They are in scope and need no new journey.
+- **Non-blocking risks:**
+  - Some written forms ("செய்யட்டுமா", "அழைப்பார்கள்", "உறுதி செய்கிறேன்") may sound bookish when spoken.
+    The native writer decides.
+  - The editor has no history. Commit `config/templates/ta.yaml` after each accepted edit.
+- **Conditions (acceptance criteria):**
+  1. D-024 §13.4 is unchanged: the founder names the native writer and reviewer by 4 Dec. Both sign off every line
+     before the 22 Dec demo.
+  2. The founder runs 5 Tamil journeys (book, reschedule, cancel, FAQ, emergency) after the native edit. No line may
+     be marked "unnatural".
+  3. The demo uses a demo-grade Tamil voice. MMS stays internal-only (licence). The wording edit doesn't change that.

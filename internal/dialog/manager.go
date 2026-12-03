@@ -72,6 +72,8 @@ type state struct {
 	chosen   *booking.Slot
 	target   *booking.Appointment
 	choices  []booking.Appointment
+	asking   bool // this turn asked about availability
+	matched  bool // this turn's explicit time matched a free slot ("is 9 free?" -> "yes, 9 is free")
 	awaiting awaiting
 	misses   int
 }
@@ -337,6 +339,11 @@ func (m *Manager) turn(ctx context.Context, text string) string {
 		if m.st.task == taskNone && hasPhrase(text, m.lang.Availability) && r.Intent != nlu.IntentCancel && r.Intent != nlu.IntentReschedule {
 			r.Intent = nlu.IntentAvailability
 		}
+		// "ஒம்போது மணிக்கு appointment இருக்குதா?" asks about a free slot, not
+		// the caller's bookings (founder test 2026-12-03).
+		if r.Intent == nlu.IntentMyAppts && (p.Time != "" || p.Day != "") && p.Intent == "" {
+			r.Intent = nlu.IntentAvailability
+		}
 		// A clear FAQ topic wins over the model's label (it said "human" for
 		// "which doctors do you have?" in a live run) unless the sentence also
 		// carries booking details or an explicit cancel/reschedule.
@@ -380,7 +387,9 @@ func (m *Manager) turn(ctx context.Context, text string) string {
 		m.st = state{awaiting: awOfferCallback} // a front desk offers, never assumes
 		return ph.OfferCallback()
 	case nlu.IntentAvailability:
-		m.st = state{task: taskBook}
+		if m.st.task != taskBook { // asked mid-booking ("is 7 free?"): keep what we have
+			m.st = state{task: taskBook}
+		}
 		m.mergeSlotsP(r, text, parsed)
 		if m.st.service == "" && len(m.d.Engine.Business().Services) > 0 {
 			m.st.service = m.d.Engine.Business().Services[0].ID // default: first service (consultation)
@@ -434,7 +443,17 @@ func (m *Manager) turn(ctx context.Context, text string) string {
 			return m.miss()
 		}
 	}
-	m.mergeSlotsP(r, text, parsed)
+	changed := m.mergeSlotsP(r, text, parsed)
+	if !changed && m.st.awaiting == awTime && m.st.chosen == nil && len(m.st.offered) > 0 {
+		if len(m.st.offered) == 1 && (m.lang.isYes(text) || hasPhrase(text, m.lang.Backchannel)) {
+			s := m.st.offered[0] // "okay" to a single offered time means that time
+			m.st.chosen = &s
+			return m.advance(ctx)
+		}
+		// "Okay" / "thank you" / "that's fine" without choosing: ask briefly,
+		// don't repeat the whole offer (founder test 2026-12-03).
+		return ph.AskPick(m.times(m.st.offered))
+	}
 	return m.advance(ctx)
 }
 
@@ -466,6 +485,8 @@ func (m *Manager) mergeSlots(r nlu.Result, text string) bool {
 // mergeSlotsP merges; values that came from the rule parser are grounded by
 // construction (Tamil sandhi like "நாளைக்குச்" broke whole-word grounding).
 func (m *Manager) mergeSlotsP(r nlu.Result, text string, p Parsed) bool {
+	// "is 9 free?" gets "yes, 9 is free"; just picking "9" doesn't.
+	m.st.asking = strings.Contains(text, "?") || hasPhrase(text, m.lang.Availability)
 	b := m.d.Engine.Business()
 	l := m.lang
 	changed := false
@@ -566,7 +587,7 @@ func (m *Manager) advance(ctx context.Context) string {
 			for _, s := range slots {
 				if s.Start.Hour() == want.Hour() && s.Start.Minute() == want.Minute() {
 					s := s
-					m.st.chosen = &s
+					m.st.chosen, m.st.matched = &s, m.st.asking
 					break
 				}
 			}
@@ -576,7 +597,7 @@ func (m *Manager) advance(ctx context.Context) string {
 			}
 		} else {
 			m.st.offered, m.st.awaiting = pick3(filterPart(slots, m.st.timePref)), awTime
-			return ph.Offer(m.dayS(m.st.day), m.times(m.st.offered), m.doctorS(m.st.doctor))
+			return ph.Offer(m.dayS(m.st.day), m.times(m.st.offered), m.doctorS(m.offerDoctor()))
 		}
 	}
 
@@ -588,8 +609,13 @@ func (m *Manager) advance(ctx context.Context) string {
 	}
 	if m.st.patient == "" {
 		m.st.awaiting = awPatient
+		if m.st.matched { // "is 9 free?" -> answer it, then move on
+			m.st.matched = false
+			return ph.SlotFree(m.dayS(slot.Start), m.timeS(slot.Start), m.doctorS(slot.StaffID)) + " " + ph.AskPatient()
+		}
 		return ph.AskPatient()
 	}
+	m.st.matched = false
 	// Read-back always speaks the patient's name (CPO-S-B1).
 	m.st.awaiting = awConfirmBook
 	return ph.ReadBack(clips.Slot(m.svcName(svc)), m.doctorS(slot.StaffID), m.dayS(slot.Start), m.timeS(slot.Start), clips.Slot(m.st.patient))
@@ -981,6 +1007,21 @@ func (m *Manager) serviceFromText(text string) string {
 		return ""
 	}
 	return best
+}
+
+// offerDoctor is the requested doctor, or the single doctor behind every
+// offered slot (so the caller hears who they'll see).
+func (m *Manager) offerDoctor() string {
+	if m.st.doctor != "" || len(m.st.offered) == 0 {
+		return m.st.doctor
+	}
+	d := m.st.offered[0].StaffID
+	for _, s := range m.st.offered {
+		if s.StaffID != d {
+			return ""
+		}
+	}
+	return d
 }
 
 // IsEmergency reports whether text triggers the emergency path (used to hold

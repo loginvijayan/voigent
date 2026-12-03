@@ -419,7 +419,7 @@ func TestTamilSandhiDay(t *testing.T) {
 	f := newFixture(t, script{"நாளைக்குச் சாயந்தாளம் பல் சுத்தம் பண்ணணும்": {Intent: nlu.IntentBook, Service: "cleaning"}}, "+911")
 	f.m.lang = Tamil(1)
 	r := f.say(t, "நாளைக்குச் சாயந்தாளம் பல் சுத்தம் பண்ணணும்")
-	must(t, r, "நாளைக்கு", "சாயங்காலம்")
+	must(t, r, "நாளை", "மாலை")
 }
 
 // Live run: the model labelled "which doctors do you have?" as "human".
@@ -441,12 +441,12 @@ func TestFounderTamilSession(t *testing.T) {
 	f.m.lang = Tamil(1)
 	f.say(t, "எனக்கு ஒரு அப்பாயின்ட்மென்ட் புக் பண்ணும்")
 	f.say(t, "பல் சுத்தம்")
-	must(t, f.say(t, "துமாரோ"), "நாளைக்கு") // Tanglish "tomorrow" in Tamil script
+	must(t, f.say(t, "துமாரோ"), "நாளை") // Tanglish "tomorrow" in Tamil script
 	f.say(t, "காலை ஒன்பது மணிக்கு")
 	must(t, f.say(t, "விஜயன்"), "பேஷண்ட் விஜயன்", "பல் சுத்தம்")
-	must(t, f.say(t, "பன்னிரடுலாம்"), "ஆமாவா") // unclear: ask again, no rename
+	must(t, f.say(t, "பன்னிரடுலாம்"), "ஆமாம்") // unclear: ask again, no rename
 	r := f.say(t, "ஆஹ் பண்ணிடுங்க")            // "yes, go ahead"
-	must(t, r, "புக் ஆயிடுச்சு")
+	must(t, r, "புக் ஆகிவிட்டது")
 	a := booked(f, "+911")
 	if len(a) != 1 || a[0].ServiceID != "cleaning" || a[0].PatientName != "விஜயன்" {
 		t.Fatalf("booking = %+v", a)
@@ -532,5 +532,31 @@ func TestReviewEmergencyWholeWords(t *testing.T) {
 	}
 	if !ta.isEmergency("எங்க அப்பாவுக்கு நெஞ்சு வழலி") || ta.isEmergency("பல் வலிக்குது") {
 		t.Error("Tamil emergency matching regressed")
+	}
+}
+
+// Founder's live Tamil session 2026-12-03: natural, polite front-desk replies.
+func TestFounderNaturalTamil(t *testing.T) {
+	s := script{
+		"எப்போ doctor யோட availability":                    {Intent: nlu.IntentOther},
+		"ஒம்போது மணிக்கு appointment இருக்குதா?":           {Intent: nlu.IntentMyAppts}, // the model's live label
+		"நாளை காலை ஒன்பது மணிக்கு availability இருக்குதா?": {Intent: nlu.IntentBook},
+	}
+	f := newFixture(t, s, "+911")
+	f.m.lang = Tamil(1)
+	r := f.say(t, "எப்போ doctor யோட availability")
+	must(t, r, "டாக்டர்", "ஃப்ரீ") // names the doctor
+	r2 := f.say(t, "Okay.")
+	if r2 == r || !strings.Contains(r2, "எந்த நேரம்") {
+		t.Fatalf("'Okay.' repeated the whole offer or didn't re-ask: %q", r2)
+	}
+	r3 := f.say(t, "நாளை காலை ஒன்பது மணிக்கு availability இருக்குதா?")
+	must(t, r3, "ஆமாம்", "காலை ஒன்பது மணிக்கு", "ஃப்ரீயா இருக்காங்க", "பெயர்")
+
+	g := newFixture(t, s, "+922")
+	g.m.lang = Tamil(1)
+	r4 := g.say(t, "ஒம்போது மணிக்கு appointment இருக்குதா?")
+	if strings.Contains(r4, "எதுவும் இல்லீங்க") {
+		t.Fatalf("a slot question was answered as 'your bookings': %q", r4)
 	}
 }

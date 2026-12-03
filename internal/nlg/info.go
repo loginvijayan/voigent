@@ -75,7 +75,7 @@ func HoursTA(b *booking.Business) string {
 			days += " முதல் " + taDay[g.to] + " வரை"
 		}
 		if len(g.windows) == 0 {
-			parts = append(parts, days+" லீவு")
+			parts = append(parts, days+" விடுமுறை")
 			continue
 		}
 		var ws []string
@@ -87,7 +87,7 @@ func HoursTA(b *booking.Business) string {
 	return "கிளினிக் நேரம்: " + strings.Join(parts, ". ") + "."
 }
 
-func bareTA(t time.Time) string { return strings.TrimSuffix(TimeTA(t), " மணிக்கு") }
+func bareTA(t time.Time) string { return strings.TrimSuffix(TimeTA(t), " "+taT().Words.At) }
 
 func rupees(price string) (int, bool) {
 	f := strings.Fields(price)
@@ -141,7 +141,7 @@ func DoctorsTA(b *booking.Business) string {
 		}
 		p = append(p, s.NameTA)
 	}
-	return "எங்ககிட்ட " + strings.Join(p, ", ") + " இருக்காங்க."
+	return "எங்களிடம் " + strings.Join(p, ", ") + " இருக்கிறார்கள்."
 }
 func ServicesEN(b *booking.Business) string {
 	var p []string
@@ -158,13 +158,13 @@ func ServicesTA(b *booking.Business) string {
 		}
 		p = append(p, s.NameTA)
 	}
-	return strings.Join(p, ", ") + " பண்றோம்."
+	return "நாங்கள் " + strings.Join(p, ", ") + " செய்கிறோம்."
 }
 
 var taHundreds = []string{"", "நூறு", "இருநூறு", "முந்நூறு", "நானூறு", "ஐநூறு", "அறுநூறு", "எழுநூறு", "எண்ணூறு", "தொள்ளாயிரம்"}
 var taHundredsPrefix = []string{"", "நூற்றி", "இருநூற்றி", "முந்நூற்றி", "நானூற்றி", "ஐநூற்றி", "அறுநூற்றி", "எழுநூற்றி", "எண்ணூற்றி", "தொள்ளாயிரத்து"}
-var taThousands = []string{"", "ஆயிரம்", "ரெண்டாயிரம்", "மூவாயிரம்", "நாலாயிரம்", "அஞ்சாயிரம்", "ஆறாயிரம்", "ஏழாயிரம்", "எட்டாயிரம்", "ஒன்பதாயிரம்"}
-var taThousandsPrefix = []string{"", "ஆயிரத்து", "ரெண்டாயிரத்து", "மூவாயிரத்து", "நாலாயிரத்து", "அஞ்சாயிரத்து", "ஆறாயிரத்து", "ஏழாயிரத்து", "எட்டாயிரத்து", "ஒன்பதாயிரத்து"}
+var taThousands = []string{"", "ஆயிரம்", "இரண்டாயிரம்", "மூவாயிரம்", "நான்காயிரம்", "ஐந்தாயிரம்", "ஆறாயிரம்", "ஏழாயிரம்", "எட்டாயிரம்", "ஒன்பதாயிரம்"}
+var taThousandsPrefix = []string{"", "ஆயிரத்து", "இரண்டாயிரத்து", "மூவாயிரத்து", "நான்காயிரத்து", "ஐந்தாயிரத்து", "ஆறாயிரத்து", "ஏழாயிரத்து", "எட்டாயிரத்து", "ஒன்பதாயிரத்து"}
 
 // TARupees speaks an amount up to 9,999: 1500 -> "ஆயிரத்து ஐநூறு ரூபாய்".
 func TARupees(n int) string {

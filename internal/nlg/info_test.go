@@ -28,7 +28,7 @@ func TestInfoAnswers(t *testing.T) {
 	if got := FeesTA(b); got != "பல் சுத்தம் ஆயிரத்து ஐநூறு ரூபாய்." {
 		t.Errorf("FeesTA = %q", got)
 	}
-	for n, want := range map[int]string{500: "ஐநூறு ரூபாய்", 800: "எண்ணூறு ரூபாய்", 1000: "ஆயிரம் ரூபாய்", 2500: "ரெண்டாயிரத்து ஐநூறு ரூபாய்"} {
+	for n, want := range map[int]string{500: "ஐநூறு ரூபாய்", 800: "எண்ணூறு ரூபாய்", 1000: "ஆயிரம் ரூபாய்", 2500: "இரண்டாயிரத்து ஐநூறு ரூபாய்"} {
 		if got := TARupees(n); got != want {
 			t.Errorf("TARupees(%d) = %q want %q", n, got, want)
 		}
